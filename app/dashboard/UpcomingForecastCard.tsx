@@ -24,7 +24,7 @@ export const UpcomingForecastCard: React.FC<UpcomingForecastCardProps> = ({
           Next 7 days
         </h3>
         <p className="text-[10px] md:text-[12px] text-[var(--gw-primary-dark)]/70">
-          Solid = booked, faint = forecast
+          Solid = scheduled, faint = forecast
         </p>
       </div>
 
@@ -80,7 +80,7 @@ export const UpcomingForecastCard: React.FC<UpcomingForecastCardProps> = ({
                 {/* Right: numbers + badges, responsive + wrap-friendly */}
                 <div className="flex flex-wrap items-center justify-end gap-1 md:gap-2 text-[10px] md:text-[12px]">
                   <span className="text-[var(--gw-primary-dark)]/80">
-                    Booked:{" "}
+                    Scheduled:{" "}
                     <span className="font-semibold">{d.plannedLegs}</span>
                   </span>
                   <span className="text-[var(--gw-grey-300)]">|</span>

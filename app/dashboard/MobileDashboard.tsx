@@ -1,51 +1,30 @@
 import { motion } from "framer-motion"
-import { FlightLevelCard } from "./FlightLevelCard"
 import { TodayHeroCard } from "./TodayCard"
 import { UpcomingForecastCard } from "./UpcomingForecastCard"
-import { YtdAverageCard } from "./YtdAverageCard"
-import { DashboardSnapshot, GameLevel, PreviousMonth, PreviousMonthCreated } from "../utils/sample"
-import { DAILY_TARGET, YEAR_TARGET } from "../utils/functions"
-import { MtdAverageCard } from "./MtdAverageCard"
-import { PreviousMonthsChart } from "./PreviousMonthsChart"
+import { DashboardSnapshot, PreviousMonth, PreviousMonthCreated } from "../utils/sample"
+import { DAILY_TARGET } from "../utils/functions"
+import { FlightLegsSection } from "./FlightLegsSection"
 
 type MobileProps = {
   stats: DashboardSnapshot
-  avgLegs: number
-  gameLevel: GameLevel
   dayPercent: number
   todayGoalPercent: number
-  annualPercent: number
   aheadOfPace: boolean
-  onTrack: boolean
   timeLeftLabel: string
   celebrateToday: boolean
-  avgLegsMTD: number
-  mtdLegs: number
   MONTH_TARGET: number
-  DAILY_TARGET: number
-  mtdPercent: number
-  onTrackMTD: boolean
   previousMonths: PreviousMonth[] | null
   previousMonthsCreated: PreviousMonthCreated[] | null
 }
 
 export const MobileDashboard: React.FC<MobileProps> = ({
   stats,
-  avgLegs,
-  gameLevel,
   dayPercent,
   todayGoalPercent,
-  annualPercent,
   aheadOfPace,
-  onTrack,
   timeLeftLabel,
   celebrateToday,
-  avgLegsMTD,
-  mtdLegs,
   MONTH_TARGET,
-  DAILY_TARGET,
-  mtdPercent,
-  onTrackMTD,
   previousMonths,
   previousMonthsCreated,
 }) => {
@@ -60,11 +39,49 @@ export const MobileDashboard: React.FC<MobileProps> = ({
         celebrate={celebrateToday}
       />
 
-      {/* Previous months chart */}
-      <PreviousMonthsChart previousMonths={previousMonths} previousMonthsCreated={previousMonthsCreated} />
+      {/* Booked (Created) Flight Legs section */}
+      {previousMonthsCreated && previousMonthsCreated.length > 0 && (
+        <FlightLegsSection
+          title="Booked Flight Legs"
+          subtitle="Shows data for the booked/created flight legs"
+          barColor="#6366f1"
+          barLabel="Booked"
+          monthlyData={previousMonthsCreated.map((m) => ({
+            month: m.month,
+            monthNumber: m.monthNumber,
+            legs: m.createdLegs,
+            daysInMonth: m.daysInMonth,
+            avgLegsPerDay: m.avgLegsPerDay,
+          }))}
+          mtdLegs={stats.mtdCreatedLegs}
+          ytdLegs={stats.ytdCreatedLegs}
+          daysElapsedMTD={stats.daysElapsedMTD}
+          daysElapsed={stats.daysElapsed}
+          monthTarget={MONTH_TARGET}
+        />
+      )}
 
-      {/* Flight level card */}
-      <FlightLevelCard gameLevel={gameLevel} avgLegs={avgLegs} />
+      {/* Completed Flight Legs section */}
+      {previousMonths && previousMonths.length > 0 && (
+        <FlightLegsSection
+          title="Completed Flight Legs"
+          subtitle="Shows data for the completed flight legs"
+          barColor="var(--gw-primary)"
+          barLabel="Completed"
+          monthlyData={previousMonths.map((m) => ({
+            month: m.month,
+            monthNumber: m.monthNumber,
+            legs: m.completedLegs,
+            daysInMonth: m.daysInMonth,
+            avgLegsPerDay: m.avgLegsPerDay,
+          }))}
+          mtdLegs={stats.mtdLegs}
+          ytdLegs={stats.ytdLegs}
+          daysElapsedMTD={stats.daysElapsedMTD}
+          daysElapsed={stats.daysElapsed}
+          monthTarget={MONTH_TARGET}
+        />
+      )}
 
       {/* Countdown / pace */}
       <motion.div
@@ -118,25 +135,6 @@ export const MobileDashboard: React.FC<MobileProps> = ({
           </span>
         </div>
       </motion.div>
-
-      <MtdAverageCard
-        avgLegsMTD={avgLegsMTD}
-        mtdLegs={stats.mtdLegs}
-        MONTH_TARGET={MONTH_TARGET}
-        DAILY_TARGET={DAILY_TARGET}
-        mtdPercent={mtdPercent}
-        onTrack={onTrackMTD}
-      />
-
-      {/* YTD */}
-      <YtdAverageCard
-        avgLegs={avgLegs}
-        ytdLegs={stats.ytdLegs}
-        YEAR_TARGET={YEAR_TARGET}
-        onTrack={onTrack}
-        DAILY_TARGET={DAILY_TARGET}
-        annualPercent={annualPercent}
-      />
 
       {/* Upcoming + forecast */}
       <UpcomingForecastCard
