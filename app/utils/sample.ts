@@ -35,6 +35,8 @@ export type DashboardSnapshot = {
   recentlyCompletedLegs: number
   ytdLegs: number
   mtdLegs: number
+  ytdCreatedLegs: number
+  mtdCreatedLegs: number
   daysElapsed: number
   daysElapsedMTD: number
   projectedYearEnd: ProjectedYearEnd | null
@@ -57,6 +59,8 @@ export const initialSnapshot: DashboardSnapshot = {
   recentlyCompletedLegs: 0,
   ytdLegs: 0,
   mtdLegs: 0,
+  ytdCreatedLegs: 0,
+  mtdCreatedLegs: 0,
   daysElapsed: 1,
   daysElapsedMTD: 1,
   projectedYearEnd: null,
@@ -71,6 +75,8 @@ export const sampleData: DashboardSnapshot = {
   recentlyCompletedLegs: 8,
   ytdLegs: 3115,
   mtdLegs: 1,
+  ytdCreatedLegs: 2950,
+  mtdCreatedLegs: 280,
   daysElapsed: 240,
   daysElapsedMTD: 24,
   projectedYearEnd: {

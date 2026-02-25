@@ -5,21 +5,17 @@ import React, { useEffect, useMemo, useState, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   DashboardSnapshot,
-  GameLevel,
   initialSnapshot,
   sampleData,
   simulateNextSnapshot,
 } from "./utils/sample"
 import { CountdownCard } from "./dashboard/CountdownCard"
 import { TodayHeroCard } from "./dashboard/TodayCard"
-import { YtdAverageCard } from "./dashboard/YtdAverageCard"
-import { FlightLevelCard } from "./dashboard/FlightLevelCard"
 import { UpcomingForecastCard } from "./dashboard/UpcomingForecastCard"
 import { GoodwinHeader } from "./components/GoodwinHeader"
-import { MtdAverageCard } from "./dashboard/MtdAverageCard"
-import { DAILY_TARGET, YEAR_TARGET } from "./utils/functions"
+import { DAILY_TARGET } from "./utils/functions"
 import { MobileDashboard } from "./dashboard/MobileDashboard"
-import { PreviousMonthsChart } from "./dashboard/PreviousMonthsChart"
+import { FlightLegsSection } from "./dashboard/FlightLegsSection"
 
 const GoalsDashboard: React.FC = () => {
   const [stats, setStats] = useState<DashboardSnapshot>(initialSnapshot)
@@ -130,19 +126,9 @@ const GoalsDashboard: React.FC = () => {
 
   const { timeLeftLabel, dayPercent } = useMemo(() => getDayTiming(now), [now])
 
-  const avgLegs = useMemo(
-    () => (stats.daysElapsed > 0 ? stats.ytdLegs / stats.daysElapsed : 0),
-    [stats.ytdLegs, stats.daysElapsed],
-  )
-
   const todayGoalPercent = useMemo(
     () => Math.min((stats.recentlyCompletedLegs / DAILY_TARGET) * 100, 120),
     [stats.recentlyCompletedLegs],
-  )
-
-  const annualPercent = useMemo(
-    () => Math.min((stats.ytdLegs / YEAR_TARGET) * 100, 120),
-    [stats.ytdLegs],
   )
 
   // Days in current month
@@ -154,23 +140,7 @@ const GoalsDashboard: React.FC = () => {
   // Month target = DAILY_TARGET * daysInMonth
   const MONTH_TARGET = useMemo(() => DAILY_TARGET * daysInMonth, [daysInMonth])
 
-  // MTD average legs / day
-  const avgLegsMTD = useMemo(
-    () => (stats.daysElapsedMTD > 0 ? stats.mtdLegs / stats.daysElapsedMTD : 0),
-    [stats.mtdLegs, stats.daysElapsedMTD],
-  )
-
-  // MTD progress vs month target
-  const mtdPercent = useMemo(
-    () => Math.min((stats.mtdLegs / MONTH_TARGET) * 100, 120),
-    [stats.mtdLegs, MONTH_TARGET],
-  )
-
-  const onTrackMTD = avgLegsMTD >= DAILY_TARGET
-
   const aheadOfPace = todayGoalPercent > dayPercent
-  const onTrack = avgLegs >= DAILY_TARGET
-  const gameLevel = useMemo(() => getGameLevel(avgLegs), [avgLegs])
 
   return (
     <div
@@ -224,22 +194,6 @@ const GoalsDashboard: React.FC = () => {
               </span>
             </p>
           </div>
-          {stats.projectedYearEnd && (
-            <div className="flex items-center gap-3 text-sm">
-              <span className="text-[var(--gw-primary-dark)]/70">
-                Projected year-end avg:
-              </span>
-              <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
-                  stats.projectedYearEnd.avgLegs >= DAILY_TARGET
-                    ? "bg-[var(--gw-primary-light)] text-[var(--gw-primary-dark)]"
-                    : "bg-[var(--gw-secondary)]/10 text-[var(--gw-secondary)]"
-                }`}
-              >
-                {stats.projectedYearEnd.avgLegs.toFixed(2)} legs / day
-              </span>
-            </div>
-          )}
         </div>
 
         {/* LOADING / ERROR STATES */}
@@ -288,33 +242,52 @@ const GoalsDashboard: React.FC = () => {
                     todayGoalPercent={todayGoalPercent}
                     aheadOfPace={aheadOfPace}
                   />
-                  <MtdAverageCard
-                    avgLegsMTD={avgLegsMTD}
-                    mtdLegs={stats.mtdLegs}
-                    MONTH_TARGET={MONTH_TARGET}
-                    DAILY_TARGET={DAILY_TARGET}
-                    mtdPercent={mtdPercent}
-                    onTrack={onTrackMTD}
-                  />
-                  <YtdAverageCard
-                    avgLegs={avgLegs}
-                    ytdLegs={stats.ytdLegs}
-                    YEAR_TARGET={YEAR_TARGET}
-                    onTrack={onTrack}
-                    DAILY_TARGET={DAILY_TARGET}
-                    annualPercent={annualPercent}
-                  />
                 </div>
               </div>
 
-              {/* Previous months chart */}
-              <PreviousMonthsChart
-                previousMonths={stats.previousMonths}
-                previousMonthsCreated={stats.previousMonthsCreated}
-              />
+              {/* Booked (Created) Flight Legs section */}
+              {stats.previousMonthsCreated && stats.previousMonthsCreated.length > 0 && (
+                <FlightLegsSection
+                  title="Booked Flight Legs"
+                  subtitle="Shows data for the booked/created flight legs"
+                  barColor="#6366f1"
+                  barLabel="Booked"
+                  monthlyData={stats.previousMonthsCreated.map((m) => ({
+                    month: m.month,
+                    monthNumber: m.monthNumber,
+                    legs: m.createdLegs,
+                    daysInMonth: m.daysInMonth,
+                    avgLegsPerDay: m.avgLegsPerDay,
+                  }))}
+                  mtdLegs={stats.mtdCreatedLegs}
+                  ytdLegs={stats.ytdCreatedLegs}
+                  daysElapsedMTD={stats.daysElapsedMTD}
+                  daysElapsed={stats.daysElapsed}
+                  monthTarget={MONTH_TARGET}
+                />
+              )}
 
-              {/* Flight level card */}
-              <FlightLevelCard gameLevel={gameLevel} avgLegs={avgLegs} />
+              {/* Completed Flight Legs section */}
+              {stats.previousMonths && stats.previousMonths.length > 0 && (
+                <FlightLegsSection
+                  title="Completed Flight Legs"
+                  subtitle="Shows data for the completed flight legs"
+                  barColor="var(--gw-primary)"
+                  barLabel="Completed"
+                  monthlyData={stats.previousMonths.map((m) => ({
+                    month: m.month,
+                    monthNumber: m.monthNumber,
+                    legs: m.completedLegs,
+                    daysInMonth: m.daysInMonth,
+                    avgLegsPerDay: m.avgLegsPerDay,
+                  }))}
+                  mtdLegs={stats.mtdLegs}
+                  ytdLegs={stats.ytdLegs}
+                  daysElapsedMTD={stats.daysElapsedMTD}
+                  daysElapsed={stats.daysElapsed}
+                  monthTarget={MONTH_TARGET}
+                />
+              )}
 
               {/* UPCOMING + FORECAST */}
               <UpcomingForecastCard
@@ -328,21 +301,12 @@ const GoalsDashboard: React.FC = () => {
             <div className="md:hidden space-y-3">
               <MobileDashboard
                 stats={stats}
-                avgLegs={avgLegs}
-                gameLevel={gameLevel}
                 dayPercent={dayPercent}
                 todayGoalPercent={todayGoalPercent}
-                annualPercent={annualPercent}
                 aheadOfPace={aheadOfPace}
-                onTrack={onTrack}
                 timeLeftLabel={timeLeftLabel}
                 celebrateToday={justIncreasedToday}
-                avgLegsMTD={avgLegsMTD}
-                mtdLegs={stats.mtdLegs}
                 MONTH_TARGET={MONTH_TARGET}
-                DAILY_TARGET={DAILY_TARGET}
-                mtdPercent={mtdPercent}
-                onTrackMTD={onTrackMTD}
                 previousMonths={stats.previousMonths}
                 previousMonthsCreated={stats.previousMonthsCreated}
               />
@@ -397,46 +361,3 @@ function pad(n: number) {
   return n.toString().padStart(2, "0")
 }
 
-function getGameLevel(avgLegs: number): GameLevel {
-  if (avgLegs < 8) {
-    return {
-      name: "Taxiing",
-      emoji: "🛫",
-      description: "We’re still on the runway. Time to accelerate!",
-      colorClasses: "bg-gray-200 text-gray-800",
-      nextHint: "Hit 8+ legs/day to take off.",
-    }
-  } else if (avgLegs < 11) {
-    return {
-      name: "Takeoff",
-      emoji: "🚀",
-      description: "We’re lifting off. Momentum is building.",
-      colorClasses: "bg-sky-100 text-sky-700",
-      nextHint: "Push to 11+ legs/day to climb.",
-    }
-  } else if (avgLegs < 13) {
-    return {
-      name: "Climb",
-      emoji: "🧗‍♂️",
-      description: "We’re climbing toward cruising altitude.",
-      colorClasses: "bg-blue-100 text-blue-700",
-      nextHint: "13+ legs/day unlocks cruising.",
-    }
-  } else if (avgLegs < 16) {
-    return {
-      name: "Cruising",
-      emoji: "✈️",
-      description: "We’re at cruising altitude. Maintain the pace.",
-      colorClasses: "bg-emerald-100 text-emerald-700",
-      nextHint: "16+ legs/day turns us supersonic.",
-    }
-  } else {
-    return {
-      name: "Supersonic",
-      emoji: "💥",
-      description: "We’re smashing the target. Legendary pace.",
-      colorClasses: "bg-amber-100 text-amber-800",
-      nextHint: "Keep it steady and enjoy the view.",
-    }
-  }
-}
